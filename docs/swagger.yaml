@@ -1,8 +1,74 @@
+definitions:
+  auth.ErrorResponse:
+    properties:
+      error:
+        example: email already taken
+        type: string
+    type: object
+  auth.SignupRequest:
+    properties:
+      email:
+        example: ann@example.com
+        type: string
+      name:
+        example: Ann
+        type: string
+      password:
+        example: correct-horse
+        type: string
+    type: object
+  auth.UserResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        example: ann@example.com
+        type: string
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Ann
+        type: string
+    type: object
 info:
   contact: {}
   title: Go Blog API
   version: "1.0"
 paths:
+  /auth/signup:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: New user
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.SignupRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/auth.UserResponse'
+        "400":
+          description: Bad JSON, email, password or name
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "409":
+          description: Email already taken
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      summary: Sign up
+      tags:
+      - auth
   /health:
     get:
       produces:

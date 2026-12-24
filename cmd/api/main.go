@@ -8,9 +8,11 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
 	_ "github.com/KaungKhantHarry/go-blog-api/docs"
+	"github.com/KaungKhantHarry/go-blog-api/internal/auth"
 	"github.com/KaungKhantHarry/go-blog-api/internal/config"
 	"github.com/KaungKhantHarry/go-blog-api/internal/database"
 	"github.com/KaungKhantHarry/go-blog-api/internal/health"
+	"github.com/KaungKhantHarry/go-blog-api/internal/user"
 )
 
 // @title    Go Blog API
@@ -28,12 +30,17 @@ func main() {
 	defer pool.Close()
 	log.Println("connected to database")
 
+	// request → handler → service → repository → Postgres
+	userRepo := user.NewPostgresRepository(pool)
+	authHandler := auth.NewHandler(auth.NewService(userRepo))
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello, world!\n"))
 	})
 	mux.Handle("GET /health", health.Handler(pool))
+	mux.HandleFunc("POST /auth/signup", authHandler.Signup)
 	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
 
 	addr := ":8080"
