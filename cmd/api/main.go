@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"time"
 
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
@@ -15,8 +16,16 @@ import (
 	"github.com/KaungKhantHarry/go-blog-api/internal/user"
 )
 
+// tokenTTL is how long a login token stays valid.
+const tokenTTL = 24 * time.Hour
+
 // @title    Go Blog API
 // @version  1.0
+//
+// @securityDefinitions.apikey  BearerAuth
+// @in                          header
+// @name                        Authorization
+// @description                 Type "Bearer " followed by the token from /auth/login.
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -32,7 +41,9 @@ func main() {
 
 	// request → handler → service → repository → Postgres
 	userRepo := user.NewPostgresRepository(pool)
-	authHandler := auth.NewHandler(auth.NewService(userRepo))
+	tokens := auth.NewTokenManager(cfg.JWTSecret, tokenTTL)
+	authHandler := auth.NewHandler(auth.NewService(userRepo, tokens))
+	requireAuth := auth.RequireAuth(tokens)
 
 	mux := http.NewServeMux()
 
@@ -41,6 +52,8 @@ func main() {
 	})
 	mux.Handle("GET /health", health.Handler(pool))
 	mux.HandleFunc("POST /auth/signup", authHandler.Signup)
+	mux.HandleFunc("POST /auth/login", authHandler.Login)
+	mux.Handle("GET /auth/me", requireAuth(http.HandlerFunc(authHandler.Me)))
 	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
 
 	addr := ":8080"

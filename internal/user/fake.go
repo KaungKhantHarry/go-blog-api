@@ -46,3 +46,15 @@ func (f *FakeRepository) GetByEmail(ctx context.Context, email string) (User, er
 	}
 	return u, nil
 }
+
+func (f *FakeRepository) GetByID(ctx context.Context, id int64) (User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	for _, u := range f.users {
+		if u.ID == id {
+			return u, nil
+		}
+	}
+	return User{}, ErrNotFound
+}

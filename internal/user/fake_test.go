@@ -67,6 +67,28 @@ func TestFakeRepository_Errors(t *testing.T) {
 	}
 }
 
+func TestFakeRepository_GetByID(t *testing.T) {
+	ctx := context.Background()
+	repo := NewFakeRepository()
+
+	u := &User{Email: "ann@example.com", Name: "Ann"}
+	if err := repo.Create(ctx, u); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := repo.GetByID(ctx, u.ID)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	if got != *u {
+		t.Errorf("GetByID = %+v, want %+v", got, *u)
+	}
+
+	if _, err := repo.GetByID(ctx, 999); !errors.Is(err, ErrNotFound) {
+		t.Errorf("GetByID(999) err = %v, want ErrNotFound", err)
+	}
+}
+
 func TestFakeRepository_UniqueIDs(t *testing.T) {
 	ctx := context.Background()
 	repo := NewFakeRepository()
