@@ -43,18 +43,28 @@ func (r *PostgresRepository) Create(ctx context.Context, u *User) error {
 }
 
 func (r *PostgresRepository) GetByEmail(ctx context.Context, email string) (User, error) {
-	const q = `
+	return r.getOne(ctx, "get by email", `
 		SELECT id, email, password_hash, name, created_at
 		FROM users
-		WHERE email = $1`
+		WHERE email = $1`, email)
+}
 
+func (r *PostgresRepository) GetByID(ctx context.Context, id int64) (User, error) {
+	return r.getOne(ctx, "get by id", `
+		SELECT id, email, password_hash, name, created_at
+		FROM users
+		WHERE id = $1`, id)
+}
+
+// getOne runs a query that selects one full user row.
+func (r *PostgresRepository) getOne(ctx context.Context, op, q string, arg any) (User, error) {
 	var u User
-	err := r.pool.QueryRow(ctx, q, email).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.CreatedAt)
+	err := r.pool.QueryRow(ctx, q, arg).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
 	if err != nil {
-		return User{}, fmt.Errorf("user: get by email: %w", err)
+		return User{}, fmt.Errorf("user: %s: %w", op, err)
 	}
 	return u, nil
 }

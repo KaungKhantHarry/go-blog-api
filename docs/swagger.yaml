@@ -5,6 +5,28 @@ definitions:
         example: email already taken
         type: string
     type: object
+  auth.LoginRequest:
+    properties:
+      email:
+        example: ann@example.com
+        type: string
+      password:
+        example: correct-horse
+        type: string
+    type: object
+  auth.LoginResponse:
+    properties:
+      expires_in:
+        description: seconds
+        example: 86400
+        type: integer
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+      token_type:
+        example: Bearer
+        type: string
+    type: object
   auth.SignupRequest:
     properties:
       email:
@@ -36,6 +58,61 @@ info:
   title: Go Blog API
   version: "1.0"
 paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Email and password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.LoginResponse'
+        "400":
+          description: Bad JSON or missing fields
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "401":
+          description: Wrong email or password
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      summary: Log in
+      tags:
+      - auth
+  /auth/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.UserResponse'
+        "401":
+          description: Missing, bad or expired token
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/auth.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Current user
+      tags:
+      - auth
   /auth/signup:
     post:
       consumes:
@@ -87,4 +164,10 @@ paths:
               type: string
             type: object
       summary: Health check
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer " followed by the token from /auth/login.
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

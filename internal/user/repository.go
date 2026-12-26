@@ -11,4 +11,7 @@ type Repository interface {
 
 	// GetByEmail returns the user with that email, or ErrNotFound.
 	GetByEmail(ctx context.Context, email string) (User, error)
+
+	// GetByID returns the user with that ID, or ErrNotFound.
+	GetByID(ctx context.Context, id int64) (User, error)
 }

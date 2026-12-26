@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -22,7 +23,13 @@ func newTestHandler(t *testing.T) (*Handler, *user.FakeRepository) {
 	if err := repo.Create(context.Background(), existing); err != nil {
 		t.Fatalf("setup: %v", err)
 	}
-	return NewHandler(NewService(repo)), repo
+	return NewHandler(NewService(repo, newTestTokens())), repo
+}
+
+const testSecret = "test-secret-that-is-at-least-32-bytes!"
+
+func newTestTokens() *TokenManager {
+	return NewTokenManager(testSecret, time.Hour)
 }
 
 func postSignup(h *Handler, body string) *httptest.ResponseRecorder {
