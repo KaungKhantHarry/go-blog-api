@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -31,6 +32,16 @@ func TestHandler(t *testing.T) {
 
 			if rec.Code != tt.want {
 				t.Errorf("status = %d, want %d", rec.Code, tt.want)
+			}
+			if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+				t.Errorf("Content-Type = %q, want application/json", ct)
+			}
+			wantBody := `{"status":"ok"}`
+			if tt.err != nil {
+				wantBody = `{"error":"database unavailable"}`
+			}
+			if got := strings.TrimSpace(rec.Body.String()); got != wantBody {
+				t.Errorf("body = %s, want %s", got, wantBody)
 			}
 		})
 	}
