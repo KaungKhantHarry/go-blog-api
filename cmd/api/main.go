@@ -13,6 +13,7 @@ import (
 	"github.com/KaungKhantHarry/go-blog-api/internal/config"
 	"github.com/KaungKhantHarry/go-blog-api/internal/database"
 	"github.com/KaungKhantHarry/go-blog-api/internal/health"
+	"github.com/KaungKhantHarry/go-blog-api/internal/httpx"
 	"github.com/KaungKhantHarry/go-blog-api/internal/user"
 )
 
@@ -47,8 +48,12 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("Hello, world!\n"))
+	// "/{$}" matches only "/" itself; "GET /" would also catch every unknown path.
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{
+			"name": "Go Blog API",
+			"docs": "/swagger/index.html",
+		})
 	})
 	mux.Handle("GET /health", health.Handler(pool))
 	mux.HandleFunc("POST /auth/signup", authHandler.Signup)
@@ -58,5 +63,5 @@ func main() {
 
 	addr := ":8080"
 	log.Printf("starting server on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, mux))
+	log.Fatal(http.ListenAndServe(addr, httpx.JSONErrors(mux)))
 }
